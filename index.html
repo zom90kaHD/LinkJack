@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Ganti nama default di sini -->
+  <title>Mariyo — Link</title>
+  <link rel="stylesheet" href="style.css">
+  <script>
+    /* pasang tema sebelum halaman digambar, supaya tidak berkedip */
+    try {
+      var t = localStorage.getItem('link_board_theme');
+      if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  </script>
+</head>
+<body data-owner="Mariyo" data-owner-full="JackSrack45">
+
+  <div class="glow glow-1"></div>
+  <div class="glow glow-2"></div>
+
+  <!-- ================= BAR ATAS ================= -->
+  <header class="topbar">
+    <button class="tb theme" id="btnTheme" title="Ganti tema">🌙</button>
+    <div class="owner-tools" id="ownerTools" hidden>
+      <button class="tb" id="btnProfile" title="Edit profil">👤 Profil</button>
+      <button class="tb" id="btnImport" title="Muat backup">⬆</button>
+      <button class="tb" id="btnExport" title="Simpan backup">⬇</button>
+      <button class="tb primary" id="btnAdd">＋ Link</button>
+    </div>
+    <button class="tb lock" id="btnLock" title="Hanya pemilik yang bisa mengubah">🔒 Masuk</button>
+  </header>
+
+  <!-- ================= HALAMAN ================= -->
+  <main class="page">
+
+    <section class="profile">
+      <div class="avatar" id="avatar">M</div>
+      <h1 class="p-name" id="pName">JackSrack45</h1>
+      <div class="p-handle" id="pHandle">@mariyo</div>
+      <p class="p-bio" id="pBio"></p>
+      <div class="social" id="social" hidden></div>
+    </section>
+
+    <section class="links" id="links"></section>
+
+    <div class="empty" id="empty" hidden>
+      <div class="big">🔗</div>
+      <h3>Belum ada link</h3>
+      <p id="emptyText">Tambahkan link pertama untuk ditampilkan di halaman ini.</p>
+      <button class="btn primary" id="btnEmptyAdd">＋ Tambah link pertama</button>
+    </div>
+
+    <footer class="foot">
+      <span id="footName">JackSrack45</span>
+      <span class="dot">·</span>
+      <span class="foot-note">dibuat dengan HTML, CSS, JS</span>
+      <button class="linkbtn" id="btnChangePin" hidden>Ganti PIN</button>
+    </footer>
+  </main>
+
+  <!-- ================= EDITOR LINK ================= -->
+  <div class="overlay" id="overlay">
+    <div class="dialog" role="dialog" aria-modal="true">
+      <h2 id="dlgTitle">Tambah link</h2>
+      <p class="hint">Link pertama jadi tombol utama. Gambar tampil sebagai thumbnail.</p>
+
+      <div class="dropzone" id="dropzone">
+        <img id="dzPreview" alt="" hidden>
+        <div class="dz-hint" id="dzHint">
+          <div class="dz-icon">🖼️</div>
+          <b>Klik</b> untuk pilih gambar, atau drag &amp; drop / paste di sini
+        </div>
+        <button type="button" class="dz-clear" id="dzClear" hidden>Hapus gambar</button>
+        <input type="file" id="fileInput" accept="image/*" hidden>
+      </div>
+
+      <label class="field">
+        <span>Judul</span>
+        <input type="text" id="fTitle" placeholder="mis. Racun skincare di Shopee">
+      </label>
+
+      <div class="field">
+        <span>Link</span>
+        <div class="linklist" id="linkList"></div>
+        <button type="button" class="btn sm ghost" id="btnAddLink">＋ Tambah link</button>
+      </div>
+
+      <label class="field">
+        <span>Deskripsi (opsional)</span>
+        <input type="text" id="fDesc" placeholder="Satu baris penjelasan singkat">
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="fHidden">
+        <span>Sembunyikan dari pengunjung (hanya kamu yang lihat)</span>
+      </label>
+
+      <div class="dialog-actions">
+        <button class="btn ghost" id="btnCancel">Batal</button>
+        <button class="btn primary" id="btnSave">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= EDIT PROFIL ================= -->
+  <div class="overlay" id="profOverlay">
+    <div class="dialog" role="dialog" aria-modal="true">
+      <h2>Profil</h2>
+      <p class="hint">Tampil di bagian atas halaman.</p>
+
+      <div class="avatar-edit">
+        <div class="avatar small" id="profAvatar">M</div>
+        <div class="avatar-actions">
+          <button type="button" class="btn sm" id="profPick">Pilih foto</button>
+          <button type="button" class="btn sm ghost" id="profClear">Hapus foto</button>
+          <input type="file" id="profFile" accept="image/*" hidden>
+        </div>
+      </div>
+
+      <label class="field">
+        <span>Nama</span>
+        <input type="text" id="profName" placeholder="Nama kamu">
+      </label>
+
+      <label class="field">
+        <span>Username</span>
+        <input type="text" id="profHandle" placeholder="mariyo">
+      </label>
+
+      <label class="field">
+        <span>Bio</span>
+        <textarea id="profBio" placeholder="Cerita singkat tentang kamu..."></textarea>
+      </label>
+
+      <div class="field">
+        <span>Sosial media</span>
+        <div class="social-fields">
+          <label class="sf"><span>TikTok</span><input type="text" id="socTiktok" placeholder="@mariyo"></label>
+          <label class="sf"><span>Instagram</span><input type="text" id="socInstagram" placeholder="mariyo"></label>
+          <label class="sf"><span>YouTube</span><input type="text" id="socYoutube" placeholder="@mariyo"></label>
+          <label class="sf"><span>X / Twitter</span><input type="text" id="socX" placeholder="mariyo"></label>
+          <label class="sf"><span>WhatsApp</span><input type="text" id="socWhatsapp" placeholder="08xxxxxxxxxx"></label>
+          <label class="sf"><span>Website</span><input type="text" id="socWebsite" placeholder="https://..."></label>
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button class="btn ghost" id="profCancel">Batal</button>
+        <button class="btn primary" id="profSave">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PIN PEMILIK ================= -->
+  <div class="overlay" id="pinOverlay">
+    <div class="dialog pin-dialog" role="dialog" aria-modal="true">
+      <h2 id="pinTitle">Masuk sebagai pemilik</h2>
+      <p class="hint" id="pinDesc">Masukkan PIN untuk bisa menambah, mengedit, dan menghapus link.</p>
+
+      <label class="field" id="pinOldField" hidden>
+        <span>PIN sekarang</span>
+        <input type="password" id="pinOld" inputmode="numeric" autocomplete="current-password" placeholder="••••">
+      </label>
+
+      <label class="field" id="pinNewField">
+        <span id="pinNewLabel">PIN</span>
+        <input type="password" id="pinNew" inputmode="numeric" autocomplete="new-password" placeholder="••••">
+      </label>
+
+      <label class="field" id="pinConfirmField" hidden>
+        <span>Ulangi PIN</span>
+        <input type="password" id="pinConfirm" inputmode="numeric" autocomplete="new-password" placeholder="••••">
+      </label>
+
+      <p class="pin-error" id="pinError" hidden></p>
+
+      <div class="dialog-actions">
+        <button class="btn ghost" id="pinCancel">Batal</button>
+        <button class="btn primary" id="pinSubmit">Masuk</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="viewer" id="viewer"><img id="viewerImg" alt=""></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
