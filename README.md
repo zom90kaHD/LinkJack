@@ -55,11 +55,11 @@ Buka Board.bat -> shortcut membuka halaman
 ```
 
 ## Ganti nama default
-
+contoh
 Di `index.html`:
 
 ```html
-<body data-owner="Mariyo" data-owner-full="Mariyo Marcellinus">
+<body data-owner="Jack" data-owner-full="JackSrack45">
 ```
 
 - `data-owner` → nama pendek
