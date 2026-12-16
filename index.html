@@ -27,7 +27,7 @@
       <button class="tb" id="btnProfile" title="Edit profil">👤 Profil</button>
       <button class="tb" id="btnImport" title="Muat backup">⬆</button>
       <button class="tb" id="btnExport" title="Simpan backup">⬇</button>
-      <button class="tb primary" id="btnAdd">＋ Link</button>
+      <button class="tb primary" id="btnAdd">＋ Konten</button>
     </div>
     <button class="tb lock" id="btnLock" title="Hanya pemilik yang bisa mengubah">🔒 Masuk</button>
   </header>
@@ -47,9 +47,9 @@
 
     <div class="empty" id="empty" hidden>
       <div class="big">🔗</div>
-      <h3>Belum ada link</h3>
-      <p id="emptyText">Tambahkan link pertama untuk ditampilkan di halaman ini.</p>
-      <button class="btn primary" id="btnEmptyAdd">＋ Tambah link pertama</button>
+      <h3>Belum ada konten</h3>
+      <p id="emptyText">Tambahkan konten pertama untuk ditampilkan di halaman ini.</p>
+      <button class="btn primary" id="btnEmptyAdd">＋ Tambah konten pertama</button>
     </div>
 
     <footer class="foot">
@@ -60,32 +60,53 @@
     </footer>
   </main>
 
-  <!-- ================= EDITOR LINK ================= -->
+  <!-- ================= EDITOR KONTEN ================= -->
   <div class="overlay" id="overlay">
     <div class="dialog" role="dialog" aria-modal="true">
-      <h2 id="dlgTitle">Tambah link</h2>
-      <p class="hint">Link pertama jadi tombol utama. Gambar tampil sebagai thumbnail.</p>
+      <h2 id="dlgTitle">Tambah konten</h2>
+      <p class="hint">Pilih tipe konten. Pengunjung hanya bisa melihat dan menekan.</p>
 
-      <div class="dropzone" id="dropzone">
-        <img id="dzPreview" alt="" hidden>
-        <div class="dz-hint" id="dzHint">
-          <div class="dz-icon">🖼️</div>
-          <b>Klik</b> untuk pilih gambar, atau drag &amp; drop / paste di sini
+      <div class="field">
+        <span>Tipe konten</span>
+        <div class="type-grid" id="typeGrid">
+          <button type="button" class="type-btn" data-type="link">🔗 Link</button>
+          <button type="button" class="type-btn" data-type="image">🖼️ Gambar</button>
+          <button type="button" class="type-btn" data-type="video">🎬 Video</button>
+          <button type="button" class="type-btn" data-type="text">📝 Teks</button>
+          <button type="button" class="type-btn" data-type="audio">🎵 Audio</button>
         </div>
-        <button type="button" class="dz-clear" id="dzClear" hidden>Hapus gambar</button>
-        <input type="file" id="fileInput" accept="image/*" hidden>
+      </div>
+
+      <div class="field" id="mediaField">
+        <span id="mediaLabel">Media</span>
+        <div class="dropzone" id="dropzone">
+          <img id="dzPreview" alt="" hidden>
+          <video id="dzVideo" class="dz-media" controls hidden></video>
+          <audio id="dzAudio" class="dz-audio" controls hidden></audio>
+          <div class="dz-hint" id="dzHint">
+            <div class="dz-icon">🖼️</div>
+            <b>Klik</b> untuk pilih file, atau drag &amp; drop / paste di sini
+          </div>
+          <button type="button" class="dz-clear" id="dzClear" hidden>Hapus media</button>
+          <input type="file" id="fileInput" accept="image/*" hidden>
+        </div>
       </div>
 
       <label class="field">
         <span>Judul</span>
-        <input type="text" id="fTitle" placeholder="mis. Racun skincare di Shopee">
+        <input type="text" id="fTitle" placeholder="Judul konten">
       </label>
 
-      <div class="field">
+      <div class="field" id="linkField">
         <span>Link</span>
         <div class="linklist" id="linkList"></div>
         <button type="button" class="btn sm ghost" id="btnAddLink">＋ Tambah link</button>
       </div>
+
+      <label class="field" id="textField" hidden>
+        <span>Teks</span>
+        <textarea id="fText" placeholder="Tulis teks di sini..."></textarea>
+      </label>
 
       <label class="field">
         <span>Deskripsi (opsional)</span>

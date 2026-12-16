@@ -563,6 +563,34 @@ function firstUrl(it) {
   return l.length ? l[0].url : '';
 }
 
+/* ---------------- tipe konten ---------------- */
+const CONTENT_TYPES = {
+  link:  { label: 'Link',   icon: '🔗', media: 'image' },
+  image: { label: 'Gambar', icon: '🖼️', media: 'image' },
+  video: { label: 'Video',  icon: '🎬', media: 'video' },
+  text:  { label: 'Teks',   icon: '📝', media: '' },
+  audio: { label: 'Audio',  icon: '🎵', media: 'audio' }
+};
+
+function typeOf(it) {
+  return it && CONTENT_TYPES[it.type] ? it.type : 'link';
+}
+
+function mediaKindOf(it) {
+  if (!it) return '';
+  const m = it.mediaMime || '';
+  if (m) return m.split('/')[0];
+  return (it.imageKey || it.imageData) ? 'image' : '';
+}
+
+/* apakah item benar-benar punya isi untuk ditampilkan ke pengunjung */
+function itemHasContent(it) {
+  const t = typeOf(it);
+  if (t === 'text') return !!(it.text && it.text.trim());
+  if (t === 'image' || t === 'video' || t === 'audio') return !!imageSrcOf(it);
+  return (it.links || []).some(function (l) { return l && l.url; });
+}
+
 function renderProfile() {
   const p = state.profile;
   const name = p.name || ownerDefaults().name;
@@ -596,64 +624,91 @@ function render() {
   renderProfile();
 
   const box = $('#links');
-  const list = state.items.filter(function (it) { return isOwner || !it.hidden; });
+  const list = state.items.filter(function (it) {
+    if (it.hidden && !isOwner) return false;
+    if (!isOwner && !itemHasContent(it)) return false;
+    return true;
+  });
 
   const empty = $('#empty');
   if (!list.length) {
     box.innerHTML = '';
-    empty.hidden = false;
-    $('#btnEmptyAdd').hidden = !isOwner;
-    $('#emptyText').textContent = isOwner
-      ? 'Tambahkan link pertama untuk ditampilkan di halaman ini.'
-      : 'Belum ada link yang dibagikan di sini.';
+    empty.hidden = true;
     return;
   }
   empty.hidden = true;
 
   box.innerHTML = list.map(function (it) {
+    const type = typeOf(it);
+    const conf = CONTENT_TYPES[type];
     const src = imageSrcOf(it);
-    const thumb = src
-      ? '<img src="' + src + '" alt="" loading="lazy">'
-      : '<span>🔗</span>';
 
-    const url = firstUrl(it);
-    const subs = (it.links || []).slice(1).filter(function (l) { return l && l.url; });
-
-    const subHTML = subs.length
-      ? '<div class="sub-links">' + subs.map(function (l) {
-          return '<a class="sub-link" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' +
-            esc(l.label || l.url) + '</a>';
-        }).join('') + '</div>'
-      : '';
+    const label =
+      '<span class="lbl">' +
+        '<span class="name">' + esc(it.title || conf.label) + '</span>' +
+        (it.desc ? '<span class="desc">' + esc(it.desc) + '</span>' : '') +
+        (it.hidden ? '<span class="state-chip">disembunyikan</span>' : '') +
+      '</span>';
 
     const tools = isOwner
       ? '<div class="tools">' +
           '<button class="tool" data-tool="up" data-id="' + it.id + '" title="Naikkan">↑</button>' +
           '<button class="tool" data-tool="down" data-id="' + it.id + '" title="Turunkan">↓</button>' +
           '<button class="tool" data-tool="hide" data-id="' + it.id + '" title="' + (it.hidden ? 'Tampilkan' : 'Sembunyikan') + '">' + (it.hidden ? '🙈' : '👁') + '</button>' +
-          '<button class="tool" data-tool="copy" data-id="' + it.id + '" title="Copy link">⧉</button>' +
+          '<button class="tool" data-tool="copy" data-id="' + it.id + '" title="Copy isi">⧉</button>' +
           '<button class="tool" data-tool="edit" data-id="' + it.id + '" title="Edit">✎</button>' +
           '<button class="tool danger" data-tool="del" data-id="' + it.id + '" title="Hapus">🗑</button>' +
         '</div>'
       : '';
 
-    return '<div class="linkcard' + (it.hidden ? ' is-hidden' : '') + '" data-id="' + it.id + '">' +
-      '<a class="linkmain" href="' + esc(url || '#') + '"' + (url ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' +
+    let main = '';
+
+    if (type === 'image') {
+      main = '<button type="button" class="linkmain media-card" data-act="view" data-id="' + it.id + '">' +
+        label +
+        (src
+          ? '<img class="media-img" src="' + esc(src) + '" alt="" loading="lazy">'
+          : '<span class="thumb-sm">🖼️</span>') +
+        '</button>';
+    } else if (type === 'video' || type === 'audio') {
+      const player = src
+        ? (type === 'video'
+            ? '<video class="media-player" controls preload="metadata" src="' + esc(src) + '"></video>'
+            : '<audio class="media-player" controls preload="metadata" src="' + esc(src) + '"></audio>')
+        : '<span class="desc">Media tidak tersedia.</span>';
+
+      main = '<div class="linkmain media-card static">' + label + player + '</div>';
+    } else if (type === 'text') {
+      main = '<div class="linkmain media-card static text-card">' + label +
+        (it.text ? '<p class="text-body">' + esc(it.text) + '</p>' : '') +
+        '</div>';
+    } else {
+      const thumb = src
+        ? '<img src="' + esc(src) + '" alt="" loading="lazy">'
+        : '<span>🔗</span>';
+
+      const url = firstUrl(it);
+      const subs = (it.links || []).slice(1).filter(function (l) { return l && l.url; });
+
+      const subHTML = subs.length
+        ? '<div class="sub-links">' + subs.map(function (l) {
+            return '<a class="sub-link" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' +
+              esc(l.label || l.url) + '</a>';
+          }).join('') + '</div>'
+        : '';
+
+      main = '<a class="linkmain" href="' + esc(url || '#') + '"' + (url ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' +
         '<span class="thumb-sm" data-act="view" data-id="' + it.id + '">' + thumb + '</span>' +
-        '<span class="lbl">' +
-          '<span class="name">' + esc(it.title || 'Tanpa judul') + '</span>' +
-          (it.desc ? '<span class="desc">' + esc(it.desc) + '</span>' : '') +
-          (it.hidden ? '<span class="state-chip">disembunyikan</span>' : '') +
-        '</span>' +
+        label +
         '<span class="arrow">' +
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
             '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>' +
           '</svg>' +
         '</span>' +
-      '</a>' +
-      subHTML +
-      tools +
-    '</div>';
+      '</a>' + subHTML;
+    }
+
+    return '<div class="linkcard' + (it.hidden ? ' is-hidden' : '') + '" data-id="' + it.id + '">' + main + tools + '</div>';
   }).join('');
 }
 
@@ -664,20 +719,91 @@ let editingId = null;
 let pendingBlob = null;
 let pendingURL = null;
 let keepImage = true;
+let editorType = 'link';
+
+function clearPending() {
+  pendingBlob = null;
+  if (pendingURL) { URL.revokeObjectURL(pendingURL); pendingURL = null; }
+}
+
+function showMediaPreview() {
+  const img = $('#dzPreview');
+  const vd = $('#dzVideo');
+  const au = $('#dzAudio');
+
+  img.hidden = true; img.removeAttribute('src');
+  vd.hidden = true; vd.removeAttribute('src');
+  au.hidden = true; au.removeAttribute('src');
+
+  const accepted = CONTENT_TYPES[editorType].media;
+  let src = '';
+  let kind = '';
+
+  if (pendingURL && pendingBlob) {
+    src = pendingURL;
+    kind = pendingBlob.type.split('/')[0];
+  } else {
+    const it = editingId ? state.items.find(function (x) { return x.id === editingId; }) : null;
+    if (it && keepImage) {
+      src = imageSrcOf(it);
+      kind = mediaKindOf(it);
+    }
+  }
+
+  if (src && kind === accepted) {
+    if (kind === 'video') { vd.src = src; vd.hidden = false; }
+    else if (kind === 'audio') { au.src = src; au.hidden = false; }
+    else { img.src = src; img.hidden = false; }
+    $('#dzHint').hidden = true;
+    $('#dzClear').hidden = false;
+  } else {
+    $('#dzHint').hidden = false;
+    $('#dzClear').hidden = true;
+  }
+}
+
+function setEditorType(type) {
+  editorType = CONTENT_TYPES[type] ? type : 'link';
+  const conf = CONTENT_TYPES[editorType];
+
+  [].slice.call(document.querySelectorAll('#typeGrid .type-btn')).forEach(function (b) {
+    b.classList.toggle('active', b.dataset.type === editorType);
+  });
+
+  $('#linkField').hidden = editorType !== 'link';
+  $('#textField').hidden = editorType !== 'text';
+  $('#mediaField').hidden = editorType === 'text';
+  $('#mediaLabel').textContent =
+    editorType === 'link' ? 'Thumbnail (opsional)' : 'File ' + conf.label.toLowerCase();
+
+  $('#fileInput').accept =
+    conf.media === 'image' ? 'image/*' :
+    conf.media === 'video' ? 'video/*' :
+    conf.media === 'audio' ? 'audio/*' : '';
+
+  $('#dzHint').innerHTML =
+    '<div class="dz-icon">' + conf.icon + '</div>' +
+    '<b>Klik</b> untuk pilih ' + (editorType === 'link' ? 'gambar thumbnail' : 'file ' + conf.label.toLowerCase()) +
+    ', atau drag &amp; drop' + (conf.media === 'image' ? ' / paste' : '') + ' di sini';
+
+  if (pendingBlob && pendingBlob.type.split('/')[0] !== conf.media) clearPending();
+  showMediaPreview();
+}
 
 function openEditor(id) {
   if (!requireOwner()) return;
 
   editingId = id || null;
-  pendingBlob = null;
-  if (pendingURL) { URL.revokeObjectURL(pendingURL); pendingURL = null; }
+  clearPending();
   keepImage = true;
 
   const it = id ? state.items.find(function (x) { return x.id === id; }) : null;
+  const type = it ? typeOf(it) : 'link';
 
-  $('#dlgTitle').textContent = it ? 'Edit link' : 'Tambah link';
+  $('#dlgTitle').textContent = it ? 'Edit konten' : 'Tambah konten';
   $('#fTitle').value = it ? it.title || '' : '';
   $('#fDesc').value = it ? it.desc || '' : '';
+  $('#fText').value = it ? it.text || '' : '';
   $('#fHidden').checked = it ? !!it.hidden : false;
 
   const linkList = $('#linkList');
@@ -685,19 +811,7 @@ function openEditor(id) {
   const links = (it && it.links && it.links.length) ? it.links : [{ label: '', url: '' }];
   links.forEach(function (l) { addLinkRow(l.label || '', l.url || ''); });
 
-  const preview = $('#dzPreview');
-  const src = it ? imageSrcOf(it) : '';
-  if (src) {
-    preview.src = src;
-    preview.hidden = false;
-    $('#dzHint').hidden = true;
-    $('#dzClear').hidden = false;
-  } else {
-    preview.removeAttribute('src');
-    preview.hidden = true;
-    $('#dzHint').hidden = false;
-    $('#dzClear').hidden = true;
-  }
+  setEditorType(type);
 
   $('#overlay').classList.add('open');
   setTimeout(function () { $('#fTitle').focus(); }, 60);
@@ -725,22 +839,24 @@ function addLinkRow(label, url) {
   $('#linkList').appendChild(row);
 }
 
-async function setPendingImage(file) {
+async function setPendingMedia(file) {
   try {
-    const blob = await compressImage(file);
-    pendingBlob = blob;
+    const conf = CONTENT_TYPES[editorType];
+    const kind = (file.type || '').split('/')[0];
 
+    if (!conf.media) throw new Error('Tipe konten ini tidak memakai media');
+    if (kind !== conf.media) throw new Error('File harus ' + conf.label.toLowerCase());
+
+    const blob = kind === 'image' ? await compressImage(file) : file;
+
+    pendingBlob = blob;
     if (pendingURL) URL.revokeObjectURL(pendingURL);
     pendingURL = URL.createObjectURL(blob);
     keepImage = true;
 
-    const p = $('#dzPreview');
-    p.src = pendingURL;
-    p.hidden = false;
-    $('#dzHint').hidden = true;
-    $('#dzClear').hidden = false;
+    showMediaPreview();
   } catch (e) {
-    toast(e.message || 'Gagal memuat gambar');
+    toast(e.message || 'Gagal memuat file');
   }
 }
 
@@ -759,43 +875,60 @@ function collectLinks() {
 async function saveItem() {
   if (!isOwner) return;
 
+  const type = editorType;
+  const conf = CONTENT_TYPES[type];
   const title = $('#fTitle').value.trim();
   const desc = $('#fDesc').value.trim();
   const hidden = $('#fHidden').checked;
-  const links = collectLinks();
+  const text = $('#fText').value.trim();
+  const links = type === 'link' ? collectLinks() : [];
 
-  if (!links.length) return toast('Isi minimal satu link (https://...)');
+  if (type === 'link' && !links.length) return toast('Isi minimal satu link (https://...)');
+  if (type === 'text' && !text) return toast('Tulis teks dulu');
 
-  let item = editingId ? state.items.find(function (x) { return x.id === editingId; }) : null;
+  const current = editingId ? state.items.find(function (x) { return x.id === editingId; }) : null;
+  const keptMedia = keepImage && mediaKindOf(current) === conf.media;
+
+  if (type !== 'link' && conf.media && !pendingBlob && !keptMedia) {
+    return toast('Pilih file ' + conf.label.toLowerCase() + ' dulu');
+  }
+
+  let item = current;
   const isNew = !item;
 
   if (isNew) {
     item = {
-      id: uid(),
-      title: '', desc: '', links: [], hidden: false,
+      id: uid(), type: type, title: '', desc: '', text: '', links: [], hidden: false,
       createdAt: Date.now(), updatedAt: Date.now()
     };
     state.items.push(item);
   }
 
-  item.title = title || links[0].label || 'Link';
+  const fallbackTitle =
+    type === 'link' ? (links[0].label || 'Link') :
+    type === 'text' ? (text.slice(0, 28) || 'Teks') : conf.label;
+
+  item.type = type;
+  item.title = title || fallbackTitle;
   item.desc = desc;
+  item.text = type === 'text' ? text : '';
   item.hidden = hidden;
   item.links = links;
   item.updatedAt = Date.now();
 
   if (pendingBlob) {
     await attachImage(item, pendingBlob);
-    pendingBlob = null;
-    if (pendingURL) { URL.revokeObjectURL(pendingURL); pendingURL = null; }
-  } else if (!keepImage) {
+    item.mediaMime = pendingBlob.type;
+    clearPending();
+  } else if (!keptMedia) {
     await removeImage(item);
+    delete item.mediaMime;
   }
 
   await save();
   closeEditor();
   render();
-  toast(isNew ? '✓ Link ditambahkan' : '✓ Perubahan disimpan');
+  toast(isNew ? '✓ Konten ditambahkan' : '✓ Perubahan disimpan');
 }
 
 async function deleteItem(id) {
@@ -909,7 +1042,10 @@ async function exportData() {
     if (it.imageKey && useIDB) {
       try {
         const blob = await idbGet('images', it.imageKey);
-        if (blob) copy.image = await blobToDataURL(blob);
+        if (blob) {
+          copy.image = await blobToDataURL(blob);
+          copy.mediaMime = copy.mediaMime || blob.type;
+        }
       } catch (e) {}
     } else if (it.imageData) {
       copy.image = it.imageData;
@@ -927,7 +1063,7 @@ async function exportData() {
     profile.avatar = state.profile.avatarData;
   }
 
-  const payload = { app: 'link-board', version: 2, exportedAt: new Date().toISOString(), profile: profile, items: items };
+  const payload = { app: 'link-board', version: 3, exportedAt: new Date().toISOString(), profile: profile, items: items };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
 
@@ -961,9 +1097,12 @@ async function importData(file) {
     for (const raw of incoming) {
       const item = {
         id: uid(),
+        type: CONTENT_TYPES[raw.type] ? raw.type : 'link',
         title: raw.title || '',
         desc: raw.desc || raw.caption || '',
+        text: raw.text || '',
         links: Array.isArray(raw.links) ? raw.links.filter(function (l) { return l && l.url; }) : [],
+        mediaMime: raw.mediaMime || '',
         hidden: !!raw.hidden,
         createdAt: raw.createdAt || Date.now(),
         updatedAt: raw.updatedAt || Date.now()
@@ -971,8 +1110,11 @@ async function importData(file) {
       state.items.push(item);
 
       if (raw.image) {
-        try { await attachImage(item, dataURLtoBlob(raw.image)); }
-        catch (e) { /* lewati gambar rusak */ }
+        try {
+          const blob = dataURLtoBlob(raw.image);
+          await attachImage(item, blob);
+          item.mediaMime = raw.mediaMime || blob.type;
+        } catch (e) { /* lewati media rusak */ }
       }
       added++;
     }
@@ -991,7 +1133,7 @@ async function importData(file) {
 
     await save();
     render();
-    toast('✓ ' + added + ' link diimpor');
+    toast('✓ ' + added + ' konten diimpor');
   } catch (e) {
     toast('Gagal import: ' + (e.message || 'file tidak valid'));
   }
@@ -1051,7 +1193,7 @@ function wire() {
           render();
           toast(it.hidden ? 'Link disembunyikan dari pengunjung' : 'Link ditampilkan');
           break;
-        case 'copy': copyText(firstUrl(it)); break;
+        case 'copy': copyText(firstUrl(it) || it.text || it.title); break;
         case 'edit': openEditor(id); break;
         case 'del': deleteItem(id); break;
       }
@@ -1078,6 +1220,11 @@ function wire() {
     addLinkRow('', '');
     const rows = document.querySelectorAll('#linkList .linkedit');
     rows[rows.length - 1].querySelector('.url').focus();
+  });
+
+  $('#typeGrid').addEventListener('click', function (e) {
+    const b = e.target.closest('.type-btn');
+    if (b) setEditorType(b.dataset.type);
   });
 
   $('#overlay').addEventListener('mousedown', function (e) {
@@ -1123,26 +1270,20 @@ function wire() {
   const dz = $('#dropzone');
 
   dz.addEventListener('click', function (e) {
-    if (e.target.id === 'dzClear') return;
+    if (e.target.id === 'dzClear' || e.target.closest('video,audio')) return;
     $('#fileInput').click();
   });
 
   $('#fileInput').addEventListener('change', function (e) {
-    if (e.target.files && e.target.files[0]) setPendingImage(e.target.files[0]);
+    if (e.target.files && e.target.files[0]) setPendingMedia(e.target.files[0]);
     e.target.value = '';
   });
 
   $('#dzClear').addEventListener('click', function (e) {
     e.stopPropagation();
-    pendingBlob = null;
+    clearPending();
     keepImage = false;
-    if (pendingURL) { URL.revokeObjectURL(pendingURL); pendingURL = null; }
-
-    const p = $('#dzPreview');
-    p.hidden = true;
-    p.removeAttribute('src');
-    $('#dzHint').hidden = false;
-    $('#dzClear').hidden = true;
+    showMediaPreview();
   });
 
   ['dragenter', 'dragover'].forEach(function (ev) {
@@ -1161,18 +1302,18 @@ function wire() {
 
   dz.addEventListener('drop', function (e) {
     const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (f) setPendingImage(f);
+    if (f) setPendingMedia(f);
   });
 
   document.addEventListener('paste', function (e) {
     if (!$('#overlay').classList.contains('open')) return;
 
     const items = [].slice.call(e.clipboardData ? e.clipboardData.items : []);
-    const img = items.find(function (i) { return i.type && i.type.indexOf('image/') === 0; });
+    const media = items.find(function (i) { return i.type && /^(image|video|audio)\//.test(i.type); });
 
-    if (img) {
-      const file = img.getAsFile();
-      if (file) { setPendingImage(file); e.preventDefault(); }
+    if (media) {
+      const file = media.getAsFile();
+      if (file) { setPendingMedia(file); e.preventDefault(); }
     }
   });
 

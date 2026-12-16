@@ -209,6 +209,26 @@ html[data-theme="dark"] .tb.lock.on{color:#a7f3d0}
 }
 .linkmain:active{transform:translateY(0)}
 
+/* kartu media / teks */
+.media-card{flex-direction:column;align-items:stretch;gap:2px}
+.linkmain.static{cursor:default}
+.linkmain.static:hover{
+  transform:none;box-shadow:none;
+  background:var(--card);border-color:var(--line);
+}
+button.linkmain{text-align:left;font-family:inherit;font-size:inherit}
+.media-img{
+  width:100%;margin-top:10px;border-radius:12px;display:block;
+  max-height:420px;object-fit:cover;background:var(--field);
+}
+.media-player{width:100%;margin-top:10px;display:block;border-radius:12px}
+video.media-player{max-height:360px;background:#000}
+audio.media-player{height:42px}
+.text-body{
+  margin:10px 0 0;font-size:14px;line-height:1.7;color:var(--bio);
+  white-space:pre-wrap;word-break:break-word;
+}
+
 .thumb-sm{
   flex:0 0 auto;width:46px;height:46px;border-radius:12px;overflow:hidden;
   background:var(--thumb);
@@ -336,6 +356,19 @@ html[data-theme="light"] .overlay{background:rgba(15,23,42,.32)}
 .check{display:flex;align-items:center;gap:10px;margin:2px 0 14px;font-size:13px;color:var(--bio);cursor:pointer}
 .check input{width:17px;height:17px;accent-color:var(--pink);cursor:pointer}
 
+/* pemilih tipe konten */
+.type-grid{display:flex;flex-wrap:wrap;gap:8px}
+.type-btn{
+  padding:8px 13px;border-radius:999px;font-size:13px;font-weight:600;
+  border:1px solid var(--panel-line);background:var(--field);
+  color:var(--muted);transition:.16s;line-height:1;
+}
+.type-btn:hover{color:var(--txt);border-color:var(--line-strong)}
+.type-btn.active{
+  color:#fff;border-color:transparent;
+  background:var(--grad);box-shadow:0 6px 16px var(--accent-ring);
+}
+
 .dropzone{
   position:relative;border:1.5px dashed var(--panel-line);border-radius:14px;
   aspect-ratio:16/9;background:var(--field);overflow:hidden;
@@ -344,6 +377,8 @@ html[data-theme="light"] .overlay{background:rgba(15,23,42,.32)}
 }
 .dropzone:hover,.dropzone.drag{border-color:var(--accent)}
 .dropzone img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0c0c10}
+.dz-media{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:contain;background:#05070b}
+.dz-audio{position:relative;z-index:2;width:86%;margin:auto}
 .dz-hint{font-size:13px;color:var(--muted);line-height:1.6;padding:14px;pointer-events:none}
 .dz-hint b{color:var(--txt)}
 .dz-icon{font-size:28px;margin-bottom:6px}
