@@ -73,9 +73,16 @@ function ownerDefaults() {
 
 function applyOwner() {
   const d = ownerDefaults();
+
+  /* migrasi nama bawaan lama ke nama baru */
+  let changed = false;
+  if (state.profile.name === 'Mariyo Marcellinus') { state.profile.name = d.name; changed = true; }
+  if (state.profile.handle === 'mariyo' || state.profile.handle === '@mariyo') { state.profile.handle = d.handle; changed = true; }
+
   if (!state.profile.name) state.profile.name = d.name;
   if (!state.profile.handle) state.profile.handle = d.handle;
   document.title = (state.profile.name || d.shortName) + ' — Link';
+  return changed;
 }
 
 /* ---------------- tema terang / gelap ---------------- */
@@ -424,8 +431,9 @@ async function init() {
     } catch (e2) { state.items = []; state.profile = {}; }
   }
 
-  applyOwner();
+  const renamed = applyOwner();
   render();
+  if (renamed) await save();
 }
 
 /* ---------------- simpan ---------------- */
@@ -465,7 +473,7 @@ async function compressImage(file) {
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
   const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#0d0d11';
+  ctx.fillStyle = '#0a0f18';
   ctx.fillRect(0, 0, w, h);
   ctx.drawImage(bmp, 0, 0, w, h);
 
@@ -1225,13 +1233,4 @@ wire();
 
 init().then(function () {
   applyOwnerMode();
-
-  if (!pinRecord) {
-    try {
-      if (!localStorage.getItem('tiktok_board_pin_prompted_v1')) {
-        localStorage.setItem('tiktok_board_pin_prompted_v1', '1');
-        openPinModal('setup');
-      }
-    } catch (e) {}
-  }
 });
